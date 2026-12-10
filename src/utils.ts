@@ -1,17 +1,58 @@
-export function parseDateScore(date: string | null): number {
-  if (!date) return 0;
-  const d = date.toLowerCase();
-  let year = 0;
-  const ym = d.match(/(\d{4})/);
-  if (ym) year = parseInt(ym[1]);
-  let month = 6; // default mid-year
-  const months: Record<string, number> = {
-    janvier: 1, février: 2, mars: 3, avril: 4, mai: 5, juin: 6,
-    juillet: 7, août: 8, septembre: 9, octobre: 10, novembre: 11, décembre: 12,
-    printemps: 4, été: 7, automne: 10, hiver: 1,
-  };
-  for (const [key, val] of Object.entries(months)) {
-    if (d.includes(key)) { month = val; break; }
-  }
-  return year * 100 + month;
+// Dates normalisées par api.php : YYYY-MM-DD, YYYY-MM, YYYY-MM-S (saison) ou YYYY.
+const MONTHS = [
+  "janvier", "février", "mars", "avril", "mai", "juin",
+  "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+];
+
+// Lettres de saison : libellé pour l'affichage
+const SEASON_LABELS: Record<string, string> = {
+  H: "hiver",
+  P: "printemps",
+  E: "été",
+  A: "automne",
+};
+
+interface DateParts {
+  year: number;
+  month?: number;
+  day?: number;
+  season?: string;
+}
+
+function parseDate(date: string | null): DateParts | null {
+  const m = date?.match(/^(\d{4})(?:-(\d{2})(?:-(\d{2}|[HPEA]))?)?$/);
+  if (!m) return null;
+  const year = Number(m[1]);
+  if (!m[2]) return { year };
+  const month = Number(m[2]);
+  if (month < 1 || month > 12) return null;
+  if (!m[3]) return { year, month };
+  if (m[3] in SEASON_LABELS) return { year, month, season: SEASON_LABELS[m[3]] };
+  return { year, month, day: Number(m[3]) };
+}
+
+// Clé de tri textuelle (AAAA-MM-JJ, champs absents à 00). Date non reconnue : clé vide, donc en dernier.
+// Une saison a le jour 00 : elle est classée au mois de référence, avant les jours de ce mois.
+function sortKey(date: string | null): string {
+  const p = parseDate(date);
+  if (!p) return "";
+  const pad = (n = 0) => String(n).padStart(2, "0");
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
+}
+
+// Tri du plus récent au plus ancien
+export function compareDatesDesc(a: string | null, b: string | null): number {
+  return sortKey(b).localeCompare(sortKey(a));
+}
+
+// Affichage en français : "26 novembre 2024", "novembre 2024", "printemps 2023", "2023".
+// Une date non reconnue est affichée telle quelle.
+export function formatDate(date: string | null): string | null {
+  if (!date) return null;
+  const p = parseDate(date);
+  if (!p) return date;
+  if (p.season) return `${p.season} ${p.year}`;
+  if (p.month === undefined) return String(p.year);
+  const monthName = MONTHS[p.month - 1];
+  return p.day ? `${p.day} ${monthName} ${p.year}` : `${monthName} ${p.year}`;
 }

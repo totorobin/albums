@@ -1,0 +1,8 @@
+# Override utilisé par les tests E2E : seul le port HTTP est publié (pas de FTP sur l'hôte)
+# et le dossier photos/ est remplacé par les fixtures générées par les tests.
+services:
+  dev:
+    ports: !override
+      - "8080:80"
+    volumes:
+      - ./tests/e2e/.tmp/photos:/var/www/html/photos

@@ -52,7 +52,7 @@ import { albums } from "@/albums";
 import AlbumGrid from "@/components/AlbumGrid.vue";
 import LazyPictureRenderer from "@/components/LazyPictureRenderer.vue";
 import LightboxViewer from "@/components/LightboxViewer.vue";
-import { parseDateScore } from "@/utils";
+import { compareDatesDesc } from "@/utils";
 
 const route = useRoute();
 const albumId = computed(() => route.params.id as string);
@@ -70,7 +70,7 @@ const subAlbums = computed(() =>
       const hasSubAlbums = albums.value.some((s) => s.id.startsWith(a.id + "/") && !s.id.substring(a.id.length + 1).includes("/"));
       return a.images.length > 0 || hasSubAlbums;
     })
-    .sort((a, b) => parseDateScore(b.date) - parseDateScore(a.date)),
+    .sort((a, b) => compareDatesDesc(a.date, b.date)),
 );
 
 const parentRoute = computed(() => {

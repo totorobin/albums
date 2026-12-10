@@ -18,24 +18,20 @@
     <img class="lb-photo" :src="images[currentIndex]" :alt="imageNames[currentIndex]" @click.self="close" @touchstart="onTouchStart" @touchend="onTouchEnd" style="view-transition-name: lb-photo" />
     <button class="lb-next" @click="nextPhoto">›</button>
     <transition name="slide-right">
-      <div v-if="showExif" class="exif-panel">
-        <h4 class="exif-title">Informations</h4>
-        <p class="exif-filename">{{ imageNames[currentIndex] }}</p>
-        <p v-if="exifLoading" class="exif-loading">Chargement…</p>
-        <p v-else-if="!exifData" class="exif-loading">Aucune donnée EXIF disponible.</p>
-        <table v-else class="exif-table">
-          <tr v-for="(value, key) in exifData" :key="key">
-            <td class="exif-key">{{ key }}</td>
-            <td class="exif-value">{{ value }}</td>
-          </tr>
-        </table>
-      </div>
+      <ExifPanel
+        v-if="showExif"
+        :filename="imageNames[currentIndex]"
+        :loading="exifLoading"
+        :data="exifData"
+      />
     </transition>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted, shallowRef, nextTick } from "vue";
+import ExifPanel from "@/components/ExifPanel.vue";
+import { parseExif } from "@/exif";
 
 const props = defineProps<{
   modelValue: boolean;
@@ -137,110 +133,6 @@ async function loadExif() {
   exifLoading.value = false;
 }
 
-function parseExif(buffer: ArrayBuffer): Record<string, string> | null {
-  const view = new DataView(buffer);
-  if (view.byteLength < 4) return null;
-  if (view.getUint16(0) !== 0xFFD8) return null;
-
-  let offset = 2;
-  while (offset < view.byteLength - 4) {
-    const marker = view.getUint16(offset);
-    if (marker === 0xFFE1) {
-      const length = view.getUint16(offset + 2);
-      return parseExifBlock(buffer, offset + 4, length - 2);
-    }
-    if ((marker & 0xFF00) !== 0xFF00) break;
-    const segLen = view.getUint16(offset + 2);
-    offset += 2 + segLen;
-  }
-  return null;
-}
-
-function parseExifBlock(buffer: ArrayBuffer, start: number, length: number): Record<string, string> | null {
-  const view = new DataView(buffer, start, length);
-  if (view.getUint32(0) !== 0x45786966 || view.getUint16(4) !== 0x0000) return null;
-
-  const tiffStart = start + 6;
-  const tiffView = new DataView(buffer, tiffStart);
-  const littleEndian = tiffView.getUint16(0) === 0x4949;
-
-  const ifdOffset = tiffView.getUint32(4, littleEndian);
-  const result: Record<string, string> = {};
-
-  readIFD(buffer, tiffStart, ifdOffset, littleEndian, result);
-
-  const subIfdTag = findTagValue(buffer, tiffStart, ifdOffset, littleEndian, 0x8769);
-  if (subIfdTag !== null) {
-    readIFD(buffer, tiffStart, subIfdTag, littleEndian, result);
-  }
-
-  return result;
-}
-
-const EXIF_TAGS: Record<number, string> = {
-  0x010F: "Fabricant", 0x0110: "Modèle", 0x0112: "Orientation",
-  0x829A: "Temps d'exposition", 0x829D: "Ouverture (f/)",
-  0x8827: "ISO", 0x9003: "Date de prise", 0x9004: "Date numérisée",
-  0x920A: "Focale (mm)", 0xA405: "Focale éq. 35mm",
-  0xA001: "Espace colorimétrique", 0xA002: "Largeur", 0xA003: "Hauteur",
-  0x0131: "Logiciel", 0x013B: "Artiste", 0x8298: "Copyright",
-};
-
-function findTagValue(buffer: ArrayBuffer, tiffStart: number, ifdOffset: number, le: boolean, targetTag: number): number | null {
-  const view = new DataView(buffer, tiffStart);
-  const count = view.getUint16(ifdOffset, le);
-  for (let i = 0; i < count; i++) {
-    const entryOff = ifdOffset + 2 + i * 12;
-    const tag = view.getUint16(entryOff, le);
-    if (tag === targetTag) {
-      return view.getUint32(entryOff + 8, le);
-    }
-  }
-  return null;
-}
-
-function readIFD(buffer: ArrayBuffer, tiffStart: number, ifdOffset: number, le: boolean, result: Record<string, string>) {
-  const view = new DataView(buffer, tiffStart);
-  if (ifdOffset + 2 > view.byteLength) return;
-  const count = view.getUint16(ifdOffset, le);
-
-  for (let i = 0; i < count; i++) {
-    const entryOff = ifdOffset + 2 + i * 12;
-    if (entryOff + 12 > view.byteLength) break;
-    const tag = view.getUint16(entryOff, le);
-    const type = view.getUint16(entryOff + 2, le);
-    const numValues = view.getUint32(entryOff + 4, le);
-    const valueOffset = view.getUint32(entryOff + 8, le);
-
-    const label = EXIF_TAGS[tag];
-    if (!label) continue;
-
-    let val = "";
-    try {
-      if (type === 2) {
-        const bytes = new Uint8Array(buffer, tiffStart + (numValues > 4 ? valueOffset : entryOff + 8), numValues - 1);
-        val = new TextDecoder().decode(bytes);
-      } else if (type === 3) {
-        val = String(view.getUint16(entryOff + 8, le));
-      } else if (type === 4) {
-        val = String(valueOffset);
-      } else if (type === 5) {
-        const fullView = new DataView(buffer);
-        const rNum = fullView.getUint32(tiffStart + valueOffset, le);
-        const rDen = fullView.getUint32(tiffStart + valueOffset + 4, le);
-        if (rDen === 1) val = String(rNum);
-        else if (rDen === 0) val = "0";
-        else if (tag === 0x829A) val = rDen > rNum ? `1/${Math.round(rDen / rNum)}s` : `${(rNum / rDen).toFixed(1)}s`;
-        else if (tag === 0x829D) val = `f/${(rNum / rDen).toFixed(1)}`;
-        else if (tag === 0x920A) val = `${(rNum / rDen).toFixed(0)} mm`;
-        else val = `${rNum}/${rDen}`;
-      }
-    } catch { val = ""; }
-
-    if (val) result[label] = val;
-  }
-}
-
 watch(currentIndex, () => {
   if (showExif.value) {
     exifData.value = null;
@@ -315,64 +207,6 @@ onUnmounted(() => {
   opacity: 1;
 }
 
-.exif-panel {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 320px;
-  max-width: 80vw;
-  background: rgba(0,0,0,0.7);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  padding: 3.5rem 1.25rem 1.25rem;
-  overflow-y: auto;
-  z-index: 1001;
-}
-
-.exif-title {
-  color: #fff;
-  font-size: 1rem;
-  font-weight: 500;
-  margin: 0 0 0.25rem;
-}
-
-.exif-filename {
-  color: rgba(255,255,255,0.5);
-  font-size: 0.8rem;
-  margin: 0 0 1rem;
-  word-break: break-all;
-}
-
-.exif-loading {
-  color: rgba(255,255,255,0.6);
-  font-size: 0.85rem;
-  margin: 0;
-}
-
-.exif-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.exif-table tr {
-  border-bottom: 1px solid rgba(255,255,255,0.1);
-}
-
-.exif-key {
-  color: rgba(255,255,255,0.6);
-  font-size: 0.8rem;
-  padding: 0.3rem 0.5rem 0.3rem 0;
-  white-space: nowrap;
-  font-weight: 500;
-}
-
-.exif-value {
-  color: #fff;
-  font-size: 0.8rem;
-  padding: 0.3rem 0;
-}
-
 .slide-right-enter-active,
 .slide-right-leave-active {
   transition: transform 0.3s ease, opacity 0.3s ease;
@@ -420,11 +254,6 @@ onUnmounted(() => {
 
   .lb-counter {
     font-size: 0.75rem;
-  }
-
-  .exif-panel {
-    width: 100%;
-    max-width: 100vw;
   }
 }
 </style>

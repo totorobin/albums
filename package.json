@@ -9,12 +9,20 @@
     "dev:chevalemoi": "vite --mode chevalemoi",
     "dev:chevalemoi:docker": "USE_DOCKER_PHP=true vite --mode chevalemoi",
     "build": "vue-tsc && vite build",
+    "test:e2e": "node --import tsx node_modules/@cucumber/cucumber/bin/cucumber.js",
+    "test:unit": "vitest run",
     "preview": "vite preview"
   },
   "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0",
+    "@playwright/test": "^1.65.2",
+    "@vue/test-utils": "^2.6.0",
+    "jsdom": "^31.1.0",
     "prettier": "^3.3.1",
+    "tsx": "^4.23.15",
     "typescript": "^5.2.2",
     "vite": "^5.2.0",
+    "vitest": "^3.2.7",
     "vue-tsc": "^3.3.14"
   },
   "dependencies": {
