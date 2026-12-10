@@ -68,11 +68,14 @@ function close() {
 }
 
 function navigate(newIndex: number, dir: 'next' | 'prev') {
-  document.documentElement.dataset.lbDir = dir;
   if ('startViewTransition' in document) {
-    (document as any).startViewTransition(async () => {
-      currentIndex.value = newIndex;
-      await nextTick();
+    // Le sens de navigation est passé comme type de transition (cf. styles en bas de fichier)
+    (document as any).startViewTransition({
+      types: [dir],
+      update: async () => {
+        currentIndex.value = newIndex;
+        await nextTick();
+      },
     });
   } else {
     currentIndex.value = newIndex;
@@ -259,35 +262,31 @@ onUnmounted(() => {
 </style>
 
 <style>
-@keyframes lb-slide-out-left {
-  to { transform: translateX(-25%); opacity: 0; }
+/* La nouvelle photo est déposée par-dessus l'ancienne : l'ancienne reste en place,
+   la nouvelle glisse depuis la droite (photo suivante) ou la gauche (photo précédente). */
+@keyframes lb-drop-from-right {
+  from { transform: translateX(100%); }
 }
-@keyframes lb-slide-in-right {
-  from { transform: translateX(25%); opacity: 0; }
-}
-@keyframes lb-slide-out-right {
-  to { transform: translateX(25%); opacity: 0; }
-}
-@keyframes lb-slide-in-left {
-  from { transform: translateX(-25%); opacity: 0; }
+@keyframes lb-drop-from-left {
+  from { transform: translateX(-100%); }
 }
 
-::view-transition-old(lb-photo),
+/* Pas de fondu de la page entière : seule la photo est animée */
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(lb-photo) {
+  animation: none;
+}
+
 ::view-transition-new(lb-photo) {
-  animation-duration: 0.25s;
-  animation-timing-function: ease;
+  animation-duration: 0.35s;
+  animation-timing-function: ease-out;
 }
 
-:root[data-lb-dir="next"] ::view-transition-old(lb-photo) {
-  animation-name: lb-slide-out-left;
+:active-view-transition-type(next)::view-transition-new(lb-photo) {
+  animation-name: lb-drop-from-right;
 }
-:root[data-lb-dir="next"] ::view-transition-new(lb-photo) {
-  animation-name: lb-slide-in-right;
-}
-:root[data-lb-dir="prev"] ::view-transition-old(lb-photo) {
-  animation-name: lb-slide-out-right;
-}
-:root[data-lb-dir="prev"] ::view-transition-new(lb-photo) {
-  animation-name: lb-slide-in-left;
+:active-view-transition-type(prev)::view-transition-new(lb-photo) {
+  animation-name: lb-drop-from-left;
 }
 </style>
