@@ -376,9 +376,7 @@ describe("LightboxViewer — cas limites du parseur EXIF", () => {
     expect(w.find(".exif-loading").text()).toBe(NO_DATA);
   });
 
-  it("n'affiche pas de données quand le nombre d'entrées de l'IFD dépasse la fin du fichier", async () => {
-    // Comportement actuel : une entrée illisible fait échouer toute la lecture de l'IFD
-    // (findTagValue n'a pas de garde), l'exception est interceptée et rien n'est affiché.
+  it("affiche les entrées lisibles d'une IFD dont le nombre d'entrées dépasse la fin du fichier", async () => {
     const tiff = [
       0x49, 0x49, ...u16(42, true), ...u32(8, true),
       ...u16(10, true), // annonce 10 entrées…
@@ -386,6 +384,18 @@ describe("LightboxViewer — cas limites du parseur EXIF", () => {
       ...u32(0, true),
     ];
     const w = await panelStateFor(exifJpeg(tiff));
-    expect(w.find(".exif-loading").text()).toBe(NO_DATA);
+    expect(exifRows(w)).toEqual({ "Orientation": "1" });
+  });
+
+  it("affiche les données de l'IFD0 quand le pointeur vers la sous-IFD est hors du fichier", async () => {
+    const tiff = [
+      0x49, 0x49, ...u16(42, true), ...u32(8, true),
+      ...u16(2, true),
+      ...u16(0x010f, true), ...u16(2, true), ...u32(4, true), 0x41, 0x42, 0x43, 0, // Fabricant "ABC" (valeur inline)
+      ...u16(0x8769, true), ...u16(4, true), ...u32(1, true), ...u32(0xffff0000, true), // sous-IFD hors du fichier
+      ...u32(0, true),
+    ];
+    const w = await panelStateFor(exifJpeg(tiff));
+    expect(exifRows(w)).toEqual({ "Fabricant": "ABC" });
   });
 });

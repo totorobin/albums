@@ -52,9 +52,11 @@ function parseExifBlock(buffer: ArrayBuffer, start: number, length: number): Rec
 
 function findTagValue(buffer: ArrayBuffer, tiffStart: number, ifdOffset: number, le: boolean, targetTag: number): number | null {
   const view = new DataView(buffer, tiffStart);
+  if (ifdOffset + 2 > view.byteLength) return null;
   const count = view.getUint16(ifdOffset, le);
   for (let i = 0; i < count; i++) {
     const entryOff = ifdOffset + 2 + i * 12;
+    if (entryOff + 12 > view.byteLength) break;
     const tag = view.getUint16(entryOff, le);
     if (tag === targetTag) {
       return view.getUint32(entryOff + 8, le);
