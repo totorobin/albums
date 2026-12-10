@@ -52,4 +52,4 @@ Fonctionnalité: Affichage et tri des albums par date
 
   Scénario: L'album affiche ses photos
     Quand j'ouvre l'album "Anniversaire"
-    Alors l'album affiche 1 photo
+    Alors l'album affiche 3 photos

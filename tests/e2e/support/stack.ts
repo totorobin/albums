@@ -26,13 +26,15 @@ interface FixtureAlbum {
   /** Valeur saisie dans la ligne "- **Date** :" (null = ligne vide) */
   date: string | null;
   author?: string;
+  /** Nombre de photos (photo-1.png, photo-2.png…), 1 par défaut */
+  photos?: number;
   children?: FixtureAlbum[];
 }
 
 // Arborescence de test. Les dates couvrent : jour, mois seul, saison, année seule,
 // date JJ/MM/AAAA, date non reconnue et date vide.
 const FIXTURE_TREE: FixtureAlbum[] = [
-  { folder: "Anniversaire", title: "Anniversaire", date: "26 novembre 2024", author: "Alice" },
+  { folder: "Anniversaire", title: "Anniversaire", date: "26 novembre 2024", author: "Alice", photos: 3 },
   { folder: "Rentrée", title: "Rentrée", date: "8 novembre 2024" },
   { folder: "Printemps", title: "Printemps", date: "printemps 2023" },
   {
@@ -55,7 +57,9 @@ function writeAlbum(dir: string, album: FixtureAlbum): void {
     path.join(dir, "_info.md"),
     `# ${album.title}\n\n- **Date** : ${album.date ?? ""}\n- **Auteur** : ${album.author ?? ""}\n- **Lieu** : \n- **thumbnail** : \n\n`,
   );
-  writeFileSync(path.join(dir, "photo.png"), PNG_1X1);
+  for (let i = 1; i <= (album.photos ?? 1); i++) {
+    writeFileSync(path.join(dir, `photo-${i}.png`), PNG_1X1);
+  }
   for (const child of album.children ?? []) {
     writeAlbum(path.join(dir, child.folder), child);
   }

@@ -29,7 +29,8 @@ BeforeAll({ timeout: 900_000 }, async function () {
 });
 
 Before(async function (this: AppWorld) {
-  this.context = await browser!.newContext();
+  // hasTouch : permet de simuler des gestes de swipe (touchstart / touchend)
+  this.context = await browser!.newContext({ hasTouch: true });
   this.page = await this.context.newPage();
 });
 
