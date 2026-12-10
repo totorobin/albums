@@ -15,6 +15,10 @@ dist-ssr
 # Docker
 docker-compose.override.yml
 
+# Tests E2E (fixtures générées, rapports)
+tests/e2e/.tmp
+tests/e2e/reports
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -13,7 +13,7 @@
 import { computed } from "vue";
 import { albums, loading } from "@/albums";
 import AlbumGrid from "@/components/AlbumGrid.vue";
-import { parseDateScore } from "@/utils";
+import { compareDatesDesc } from "@/utils";
 
 const rootAlbums = computed(() =>
   albums.value
@@ -22,7 +22,7 @@ const rootAlbums = computed(() =>
       const hasSubAlbums = albums.value.some((s) => s.id.startsWith(a.id + "/") && !s.id.substring(a.id.length + 1).includes("/"));
       return a.images.length > 0 || hasSubAlbums;
     })
-    .sort((a, b) => parseDateScore(b.date) - parseDateScore(a.date)),
+    .sort((a, b) => compareDatesDesc(a.date, b.date)),
 );
 </script>
 

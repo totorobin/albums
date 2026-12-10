@@ -13,7 +13,7 @@
       <div class="album-card-info">
         <component :is="titleTag">{{ album.title }}</component>
         <div class="album-meta">
-          <span v-if="album.date" class="album-meta-item">📅 {{ album.date }}</span>
+          <span v-if="album.date" class="album-meta-item">📅 {{ formatDate(album.date) }}</span>
           <span v-if="album.author" class="album-meta-item">👤 {{ album.author }}</span>
           <span v-if="album.lieu" class="album-meta-item">📍 {{ album.lieu }}</span>
         </div>
@@ -25,6 +25,7 @@
 
 <script setup lang="ts">
 import type { Album } from "@/types";
+import { formatDate } from "@/utils";
 
 withDefaults(defineProps<{
   albums: Album[];
