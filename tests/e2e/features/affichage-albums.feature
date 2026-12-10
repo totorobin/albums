@@ -44,9 +44,9 @@ Fonctionnalité: Affichage et tri des albums par date
       | album            | date       |
       | Anniversaire     | 2024-11-26 |
       | Rentrée          | 2024-11-08 |
-      | Printemps        | 2023-21    |
+      | Printemps        | 2023-04-P  |
       | Famille          | 2010       |
-      | Famille/Vacances | 2018-22    |
+      | Famille/Vacances | 2018-07-E  |
       | Famille/Noël     | 2015-12    |
       | Famille/Mariage  | 2012-06-15 |
 

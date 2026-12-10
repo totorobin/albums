@@ -8,7 +8,7 @@ Les entrées de l'historique renvoient au commit correspondant sur GitHub.
 ### Ajouté
 - Tests E2E Gherkin (Cucumber) + Playwright, qui lancent Docker (PHP, photos de test) et Vite (`npm run test:e2e`).
 - Workflow `tests.yml` : tests sur push (hors branches ayant une PR ouverte), sur pull request et en manuel.
-- Normalisation des dates dans `api.php` : `YYYY-MM-DD`, `YYYY-MM`, saison ISO 8601 (`YYYY-21` printemps, `22` été, `23` automne, `24` hiver) ou `YYYY`. La ligne `Date` de `_info.md` est réécrite au format normalisé.
+- Normalisation des dates dans `api.php` : `YYYY-MM-DD`, `YYYY-MM`, saison `YYYY-MM-S` (`S` = `H` hiver, `P` printemps, `E` été, `A` automne ; `MM` = mois de référence pour le tri) ou `YYYY`. La ligne `Date` de `_info.md` est réécrite au format normalisé.
 - Affichage des dates en français (`26 novembre 2024`, `printemps 2023`, `2023`).
 
 ### Modifié

@@ -30,9 +30,10 @@ function findFirstImageInSubdirs($dirPath, $dirUrl, $extensions) {
 }
 
 /**
- * Ramène une date saisie librement dans _info.md à un format ISO 8601 :
- * YYYY-MM-DD (jour connu), YYYY-MM (mois), YYYY-SS (saison : 21 printemps,
- * 22 été, 23 automne, 24 hiver) ou YYYY (année seule).
+ * Ramène une date saisie librement dans _info.md à un format :
+ * YYYY-MM-DD (jour connu), YYYY-MM (mois), YYYY-MM-S (saison : S = H hiver,
+ * P printemps, E été, A automne ; MM = mois de référence, utilisé pour le tri)
+ * ou YYYY (année seule). Les anciennes saisons YYYY-21 à YYYY-24 (ISO 8601) sont converties.
  * Retourne null si le format n'est pas reconnu.
  */
 function normalizeDate($raw) {
@@ -42,16 +43,22 @@ function normalizeDate($raw) {
         'juillet' => 7, 'août' => 8, 'aout' => 8, 'septembre' => 9, 'octobre' => 10,
         'novembre' => 11, 'décembre' => 12, 'decembre' => 12,
     ];
-    // Saisons : codes de saison ISO 8601
-    $seasons = ['hiver' => 24, 'printemps' => 21, 'été' => 22, 'ete' => 22, 'automne' => 23];
+    // Saisons : lettre de saison (le mois de référence est celui de seasonDate)
+    $seasons = ['hiver' => 'h', 'printemps' => 'p', 'été' => 'e', 'ete' => 'e', 'automne' => 'a'];
+    // Anciennes saisons ISO 8601 (YYYY-21 à YYYY-24)
+    $legacySeasons = [21 => 'p', 22 => 'e', 23 => 'a', 24 => 'h'];
     $monthRe = implode('|', array_keys($months));
     $seasonRe = implode('|', array_keys($seasons));
 
-    // 2024-11-26, 2024-11 ou 2023-21 (saison déjà normalisée)
+    // 2024-11-26
     if (preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})$/', $d, $m)) return isoDay($m[1], $m[2], $m[3]);
+    // 2023-04-P (saison déjà au nouveau format)
+    if (preg_match('/^(\d{4})-\d{1,2}-([hpea])$/', $d, $m)) return seasonDate($m[1], $m[2]);
+    // 2024-11, ou ancienne saison 2023-21
     if (preg_match('/^(\d{4})-(\d{1,2})$/', $d, $m)) {
         $code = (int)$m[2];
-        if (($code >= 1 && $code <= 12) || ($code >= 21 && $code <= 24)) return sprintf('%04d-%02d', $m[1], $code);
+        if ($code >= 1 && $code <= 12) return sprintf('%04d-%02d', $m[1], $code);
+        if (isset($legacySeasons[$code])) return seasonDate($m[1], $legacySeasons[$code]);
         return null;
     }
     // 26/11/2024, 26.11.2024, 26-11-2024
@@ -61,7 +68,7 @@ function normalizeDate($raw) {
     // novembre 2024
     if (preg_match('/^(' . $monthRe . ')\s+(\d{4})$/u', $d, $m)) return sprintf('%04d-%02d', $m[2], $months[$m[1]]);
     // printemps 2023, hiver 2023-2024 (la première année est gardée)
-    if (preg_match('/^(' . $seasonRe . ')\s+(\d{4})/u', $d, $m)) return sprintf('%04d-%02d', $m[2], $seasons[$m[1]]);
+    if (preg_match('/^(' . $seasonRe . ')\s+(\d{4})/u', $d, $m)) return seasonDate($m[2], $seasons[$m[1]]);
     // 2023
     if (preg_match('/^(\d{4})$/', $d, $m)) return $m[1];
 
@@ -71,6 +78,12 @@ function normalizeDate($raw) {
 function isoDay($year, $month, $day) {
     if (!checkdate((int)$month, (int)$day, (int)$year)) return null;
     return sprintf('%04d-%02d-%02d', $year, $month, $day);
+}
+
+// Saison -> YYYY-MM-S : H hiver (01), P printemps (04), E été (07), A automne (10)
+function seasonDate($year, $letter) {
+    $referenceMonths = ['h' => 1, 'p' => 4, 'e' => 7, 'a' => 10];
+    return sprintf('%04d-%02d-%s', $year, $referenceMonths[$letter], strtoupper($letter));
 }
 
 function scanAlbums($dirPath, $baseUrl, $prefix, $extensions) {
