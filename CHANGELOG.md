@@ -16,6 +16,7 @@ Les entrées de l'historique renvoient au commit correspondant sur GitHub.
 - Les déploiements (`deploy.yml`, `deploy-chevalemoi.yml`) ne se lancent plus sur push : ils attendent la fin de « Tests E2E » sur `main` (`workflow_run`). Le lancement manuel déploie sans tests (bypass).
 - Node 24 dans tous les workflows.
 - Le build fonctionne sans `--mode` grâce aux variables par défaut de `.env`.
+- Lightbox : la photo suivante pousse la précédente sur le côté (glissement gauche/droite selon le sens). Chaque photo occupe tout l'écran, ce qui évite les décalages avec des photos de tailles différentes. Remplace la transition View Transitions.
 
 ### Corrigé
 - Le tri ignorait le jour : un album du 26 novembre pouvait apparaître après un album du 8 novembre.

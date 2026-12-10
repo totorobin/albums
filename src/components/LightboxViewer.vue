@@ -15,7 +15,9 @@
       </div>
     </div>
     <button v-if="canNavigate" class="lb-prev" @click="prevPhoto">‹</button>
-    <img class="lb-photo" :src="images[currentIndex]" :alt="imageNames[currentIndex]" @click.self="close" @touchstart="onTouchStart" @touchend="onTouchEnd" style="view-transition-name: lb-photo" />
+    <Transition name="lb-slide" @before-leave="onBeforeLeave">
+      <img :key="currentIndex" class="lb-photo" :src="images[currentIndex]" :alt="imageNames[currentIndex]" :style="{ '--lb-dir': String(slideDir) }" @click.self="close" @touchstart="onTouchStart" @touchend="onTouchEnd" />
+    </Transition>
     <button v-if="canNavigate" class="lb-next" @click="nextPhoto">›</button>
     <transition name="slide-right">
       <ExifPanel
@@ -29,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted, shallowRef, nextTick } from "vue";
+import { ref, computed, watch, onMounted, onUnmounted, shallowRef } from "vue";
 import ExifPanel from "@/components/ExifPanel.vue";
 import { parseExif } from "@/exif";
 
@@ -45,6 +47,8 @@ const emit = defineEmits<{
 }>();
 
 const currentIndex = ref(0);
+// Sens du glissement : 1 = photo suivante (arrive par la droite), -1 = précédente
+const slideDir = ref(1);
 const showExif = ref(false);
 const exifData = shallowRef<Record<string, string> | null>(null);
 const exifLoading = ref(false);
@@ -68,18 +72,15 @@ function close() {
 }
 
 function navigate(newIndex: number, dir: 'next' | 'prev') {
-  if ('startViewTransition' in document) {
-    // Le sens de navigation est passé comme type de transition (cf. styles en bas de fichier)
-    (document as any).startViewTransition({
-      types: [dir],
-      update: async () => {
-        currentIndex.value = newIndex;
-        await nextTick();
-      },
-    });
-  } else {
-    currentIndex.value = newIndex;
-  }
+  slideDir.value = dir === 'next' ? 1 : -1;
+  currentIndex.value = newIndex;
+}
+
+// La photo qui sort part dans le sens de la navigation en cours, et non dans celui de son arrivée
+function onBeforeLeave(el: Element) {
+  el.classList.remove("lb-photo");
+  el.classList.add("lb-photo-out");
+  (el as HTMLElement).style.setProperty("--lb-dir", String(slideDir.value));
 }
 
 // Une seule photo : pas de navigation (flèches, touches et glissements sont inactifs)
@@ -168,12 +169,38 @@ onUnmounted(() => {
   z-index: 1000;
 }
 
-.lb-photo {
-  max-width: 100vw;
-  max-height: 100vh;
+/* Chaque photo occupe tout l'écran, quelles que soient ses dimensions : le glissement déplace
+   donc un cadre identique, et l'image est centrée dedans (object-fit) */
+.lb-photo,
+.lb-photo-out {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+.lb-photo-out {
+  pointer-events: none;
+}
+
+.lb-slide-enter-active,
+.lb-slide-leave-active {
+  transition: transform 0.35s ease;
+}
+/* Entrée et sortie partent ensemble : la nouvelle photo pousse l'ancienne sur le côté */
+.lb-slide-enter-from {
+  transform: translateX(calc(var(--lb-dir) * 100%));
+}
+.lb-slide-leave-to {
+  transform: translateX(calc(var(--lb-dir) * -100%));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-slide-enter-active,
+  .lb-slide-leave-active {
+    transition: none;
+  }
 }
 
 .lb-topbar {
@@ -263,35 +290,5 @@ onUnmounted(() => {
   .lb-counter {
     font-size: 0.75rem;
   }
-}
-</style>
-
-<style>
-/* La nouvelle photo est déposée par-dessus l'ancienne : l'ancienne reste en place,
-   la nouvelle glisse depuis la droite (photo suivante) ou la gauche (photo précédente). */
-@keyframes lb-drop-from-right {
-  from { transform: translateX(100%); }
-}
-@keyframes lb-drop-from-left {
-  from { transform: translateX(-100%); }
-}
-
-/* Pas de fondu de la page entière : seule la photo est animée */
-::view-transition-old(root),
-::view-transition-new(root),
-::view-transition-old(lb-photo) {
-  animation: none;
-}
-
-::view-transition-new(lb-photo) {
-  animation-duration: 0.35s;
-  animation-timing-function: ease-out;
-}
-
-:active-view-transition-type(next)::view-transition-new(lb-photo) {
-  animation-name: lb-drop-from-right;
-}
-:active-view-transition-type(prev)::view-transition-new(lb-photo) {
-  animation-name: lb-drop-from-left;
 }
 </style>
