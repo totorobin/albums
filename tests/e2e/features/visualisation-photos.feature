@@ -63,6 +63,14 @@ Fonctionnalité: Visualisation des photos en plein écran
     Alors la photo affichée est "photo-1.png"
     Et le compteur affiche "1 / 3"
 
+  Scénario: Avec une seule photo, pas de flèches et les touches sont ignorées
+    Quand j'ouvre l'album "Rentrée"
+    Et j'ouvre la photo 1
+    Alors les flèches de navigation ne sont pas affichées
+    Quand j'appuie sur la touche "ArrowRight"
+    Alors la photo affichée est "photo-1.png"
+    Et le compteur affiche "1 / 1"
+
   Scénario: La touche Échap ferme la lightbox
     Quand j'ouvre l'album "Anniversaire"
     Et j'ouvre la photo 1

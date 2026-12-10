@@ -58,6 +58,11 @@ Then("la photo affichée est {string}", async function (this: AppWorld, nom: str
   await expect(this.page.locator(".lb-photo")).toHaveAttribute("alt", nom);
 });
 
+Then("les flèches de navigation ne sont pas affichées", async function (this: AppWorld) {
+  await expect(this.page.locator(".lb-prev")).toHaveCount(0);
+  await expect(this.page.locator(".lb-next")).toHaveCount(0);
+});
+
 Then("le compteur affiche {string}", async function (this: AppWorld, texte: string) {
   await expect(this.page.locator(".lb-counter")).toHaveText(texte);
 });

@@ -14,9 +14,9 @@
         </button>
       </div>
     </div>
-    <button class="lb-prev" @click="prevPhoto">‹</button>
+    <button v-if="canNavigate" class="lb-prev" @click="prevPhoto">‹</button>
     <img class="lb-photo" :src="images[currentIndex]" :alt="imageNames[currentIndex]" @click.self="close" @touchstart="onTouchStart" @touchend="onTouchEnd" style="view-transition-name: lb-photo" />
-    <button class="lb-next" @click="nextPhoto">›</button>
+    <button v-if="canNavigate" class="lb-next" @click="nextPhoto">›</button>
     <transition name="slide-right">
       <ExifPanel
         v-if="showExif"
@@ -29,7 +29,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted, shallowRef, nextTick } from "vue";
+import { ref, computed, watch, onMounted, onUnmounted, shallowRef, nextTick } from "vue";
 import ExifPanel from "@/components/ExifPanel.vue";
 import { parseExif } from "@/exif";
 
@@ -82,11 +82,16 @@ function navigate(newIndex: number, dir: 'next' | 'prev') {
   }
 }
 
+// Une seule photo : pas de navigation (flèches, touches et glissements sont inactifs)
+const canNavigate = computed(() => props.images.length > 1);
+
 function nextPhoto() {
+  if (!canNavigate.value) return;
   navigate((currentIndex.value + 1) % props.images.length, 'next');
 }
 
 function prevPhoto() {
+  if (!canNavigate.value) return;
   navigate((currentIndex.value - 1 + props.images.length) % props.images.length, 'prev');
 }
 
