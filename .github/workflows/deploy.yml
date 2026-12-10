@@ -25,13 +25,13 @@ jobs:
         run: echo "::warning::Déploiement manuel lancé SANS les tests E2E (bypass)."
 
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # Déploie exactement le commit qui a passé les tests
           ref: ${{ github.event.workflow_run.head_sha || github.event.inputs.ref || github.ref }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -49,7 +49,7 @@ jobs:
           cp .htaccess dist/ 2>/dev/null || true
 
       - name: Deploy via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_HOST }}
           username: ${{ secrets.FTP_USERNAME }}
